@@ -46,7 +46,7 @@ Built as a type-safe **pnpm + Turborepo** monorepo targeting **East Africa Time 
 ## Local Development
 
 ### 1. Prerequisites
-- Node.js `>= 20.9.0`
+- Node.js `>= 22.13.0`
 - `pnpm` (`11.25.0`)
 - Docker Desktop / Docker Engine
 
