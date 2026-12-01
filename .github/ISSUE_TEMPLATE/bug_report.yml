@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in ontime.et
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - apps/web (Customer / Public)
+        - apps/web (Cafe Dashboard)
+        - apps/api (Express / Auth / Cron)
+        - packages/db (Drizzle / Postgres)
+        - packages/shared (Zod / Calculators)
+        - Infrastructure / Docker
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to...
+        2. Click...
+        3. See error...
