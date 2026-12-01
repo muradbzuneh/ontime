@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new feature or improvement for ontime.et
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Motivation
+      description: What problem does this solve for students, teachers, or partnered cafes?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the expected behavior and any impact on plans/ or decision-log.md.
+    validations:
+      required: true
