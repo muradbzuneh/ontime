@@ -4,16 +4,16 @@ services:
     container_name: ontime-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ontime}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ontime_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-ontime}
+      POSTGRES_USER: ontime
+      POSTGRES_PASSWORD: ontime_dev_password
+      POSTGRES_DB: ontime
       TZ: Africa/Addis_Ababa
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - ontime_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ontime} -d ${POSTGRES_DB:-ontime}"]
+      test: ["CMD-SHELL", "pg_isready -U ontime -d ontime"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -24,11 +24,11 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-ontime_minio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-ontime_minio_secret}
+      MINIO_ROOT_USER: ontime_minio
+      MINIO_ROOT_PASSWORD: ontime_minio_secret
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "9000:9000"
+      - "9001:9001"
     volumes:
       - ontime_minio_data:/data
     healthcheck:
@@ -45,15 +45,11 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
-      mc mb --ignore-existing local/$${S3_BUCKET:-ontime-uploads};
-      mc anonymous set download local/$${S3_BUCKET:-ontime-uploads}/public;
+      mc alias set local http://minio:9000 ontime_minio ontime_minio_secret;
+      mc mb --ignore-existing local/ontime-uploads;
+      mc anonymous set download local/ontime-uploads/public;
       exit 0;
       "
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-ontime_minio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-ontime_minio_secret}
-      S3_BUCKET: ${S3_BUCKET:-ontime-uploads}
 
 volumes:
   ontime_pgdata:

@@ -8,3 +8,9 @@ allowBuilds:
   unrs-resolver: true
   msw: false
   'true': true
+
+minimumReleaseAgeExclude:
+  - '@scalar/client-side-rendering@0.4.27'
+  - '@scalar/express-api-reference@0.10.45'
+  - '@scalar/schemas@0.22.1'
+  - '@scalar/types@0.34.1'
