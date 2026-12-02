@@ -1,4 +1,5 @@
 import http from "node:http";
+import { closeDatabase } from "./config/db.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { app } from "./app.js";
@@ -25,8 +26,16 @@ function shutdown(signal: string): void {
       logger.error({ err }, "Error during HTTP server shutdown");
       process.exit(1);
     }
-    logger.info("HTTP server closed cleanly");
-    process.exit(0);
+
+    void closeDatabase()
+      .then(() => {
+        logger.info("HTTP server and database pool closed cleanly");
+        process.exit(0);
+      })
+      .catch((dbErr: unknown) => {
+        logger.error({ err: dbErr }, "Error closing database pool");
+        process.exit(1);
+      });
   });
 }
 

@@ -23,7 +23,8 @@ export interface CreateAppOptions {
  */
 export function createApp(options?: CreateAppOptions): Express {
   const app = express();
-  const isProduction = options?.isProduction ?? env.isProduction;
+  const isProduction =
+    options?.isProduction ?? env.NODE_ENV === "production";
   const appLogger = options?.appLogger ?? logger;
   const openApiDocument = buildOpenApiDocument();
 

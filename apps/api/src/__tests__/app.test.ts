@@ -1,9 +1,15 @@
 import express from "express";
+import { defineEnv } from "nviron";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import {
+  assertProductionDbEnv,
+  dbEnvSchema,
+} from "@workspace/db";
 import { createApp } from "../app.js";
-import { parseEnv } from "../config/env.js";
+import { createDbClient, db } from "../config/db.js";
+import { assertProductionSecrets, envSchema } from "../config/env.js";
 import { createLogger } from "../config/logger.js";
 import {
   AlreadyReviewedError,
@@ -88,11 +94,13 @@ function createErrorTestApp(isProduction: boolean) {
 
 describe("Environment configuration (nviron)", () => {
   it("parses defaults and transforms typed fields", () => {
-    const parsed = parseEnv({
-      NODE_ENV: "development",
-      PORT: "4000",
-      CORS_ORIGINS: "http://localhost:3000, https://ontime.et",
-      S3_FORCE_PATH_STYLE: "false",
+    const parsed = defineEnv(envSchema, {
+      source: {
+        NODE_ENV: "development",
+        PORT: "4000",
+        CORS_ORIGINS: "http://localhost:3000, https://ontime.et",
+        S3_FORCE_PATH_STYLE: "false",
+      },
     });
 
     expect(parsed.PORT).toBe(4000);
@@ -106,20 +114,71 @@ describe("Environment configuration (nviron)", () => {
   });
 
   it("rejects production startup with development secret defaults", () => {
-    expect(() =>
-      parseEnv({
+    const prodWithDefaults = defineEnv(envSchema, {
+      source: {
         NODE_ENV: "production",
+      },
+    });
+
+    expect(() => assertProductionSecrets(prodWithDefaults)).toThrow(
+      /Production environment cannot use development defaults/,
+    );
+  });
+
+  it("rejects non-PostgreSQL DATABASE_URL values", () => {
+    expect(() =>
+      defineEnv(envSchema, {
+        source: {
+          NODE_ENV: "development",
+          DATABASE_URL: "mysql://localhost:3306/ontime",
+        },
       }),
-    ).toThrow(/Production environment cannot use development defaults/);
+    ).toThrow(/Nviron/);
   });
 
   it("rejects invalid PORT values", () => {
     expect(() =>
-      parseEnv({
-        NODE_ENV: "development",
-        PORT: "not-a-number",
+      defineEnv(envSchema, {
+        source: {
+          NODE_ENV: "development",
+          PORT: "not-a-number",
+        },
       }),
     ).toThrow(/Nviron/);
+  });
+});
+
+describe("Database package (@workspace/db) integration", () => {
+  it("validates database env defaults and blocks dev default in production", () => {
+    const parsed = defineEnv(dbEnvSchema, {
+      source: {
+        NODE_ENV: "development",
+        DB_POOL_MAX: "20",
+      },
+    });
+
+    expect(parsed.DB_POOL_MAX).toBe(20);
+    expect(parsed.DATABASE_URL).toMatch(/^postgresql:\/\//);
+
+    const prodWithDefault = defineEnv(dbEnvSchema, {
+      source: {
+        NODE_ENV: "production",
+      },
+    });
+
+    expect(() => assertProductionDbEnv(prodWithDefault)).toThrow(
+      /Production environment cannot use development default for: DATABASE_URL/,
+    );
+  });
+
+  it("initializes Drizzle ORM client cleanly", async () => {
+    expect(db).toBeDefined();
+    const { db: isolatedDb, queryClient } = createDbClient(
+      "postgresql://ontime:ontime_dev_password@localhost:5432/ontime",
+      { max: 2 },
+    );
+    expect(isolatedDb).toBeDefined();
+    await queryClient.end({ timeout: 1 });
   });
 });
 

@@ -20,8 +20,14 @@ export function createLogger(options?: {
   level?: string;
   isDevelopment?: boolean;
 }): Logger {
-  const isDev = options?.isDevelopment ?? env.isDevelopment;
-  const level = options?.level ?? env.effectiveLogLevel;
+  const isDev = options?.isDevelopment ?? env.NODE_ENV === "development";
+  const defaultLogLevel =
+    env.NODE_ENV === "production"
+      ? "info"
+      : env.NODE_ENV === "test"
+        ? "silent"
+        : "debug";
+  const level = options?.level ?? env.LOG_LEVEL ?? defaultLogLevel;
 
   const loggerOptions: LoggerOptions = {
     level,

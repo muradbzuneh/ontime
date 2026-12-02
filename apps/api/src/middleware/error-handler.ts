@@ -102,7 +102,8 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
 export function createErrorHandler(options?: {
   isProduction?: boolean;
 }): ErrorRequestHandler {
-  const isProduction = options?.isProduction ?? env.isProduction;
+  const isProduction =
+    options?.isProduction ?? env.NODE_ENV === "production";
 
   return (err, req, res, next) => {
     if (res.headersSent) {
