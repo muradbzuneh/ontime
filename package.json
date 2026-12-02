@@ -9,6 +9,8 @@
     "format": "turbo format",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "env:setup": "node scripts/setup-env.mjs",
+    "env:reset": "node scripts/setup-env.mjs --force",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "infra:reset": "docker compose down -v && docker compose up -d",
