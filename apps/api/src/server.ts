@@ -1,5 +1,5 @@
 import http from "node:http";
-import { closeDatabase } from "./config/db.js";
+import { closeDatabase, queryClient } from "./config/db.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { app } from "./app.js";
@@ -27,7 +27,7 @@ function shutdown(signal: string): void {
       process.exit(1);
     }
 
-    void closeDatabase()
+    void closeDatabase(queryClient)
       .then(() => {
         logger.info("HTTP server and database pool closed cleanly");
         process.exit(0);

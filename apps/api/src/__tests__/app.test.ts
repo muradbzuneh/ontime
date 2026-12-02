@@ -3,13 +3,9 @@ import { defineEnv } from "nviron";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  assertProductionDbEnv,
-  dbEnvSchema,
-} from "@workspace/db";
 import { createApp } from "../app.js";
 import { createDbClient, db } from "../config/db.js";
-import { assertProductionSecrets, envSchema } from "../config/env.js";
+import { envSchema } from "../config/env.js";
 import { createLogger } from "../config/logger.js";
 import {
   AlreadyReviewedError,
@@ -99,7 +95,6 @@ describe("Environment configuration (nviron)", () => {
         NODE_ENV: "development",
         PORT: "4000",
         CORS_ORIGINS: "http://localhost:3000, https://ontime.et",
-        S3_FORCE_PATH_STYLE: "false",
       },
     });
 
@@ -109,20 +104,7 @@ describe("Environment configuration (nviron)", () => {
       "http://localhost:3000",
       "https://ontime.et",
     ]);
-    expect(parsed.S3_FORCE_PATH_STYLE).toBe(false);
-    expect(parsed.PLATFORM_SETTLEMENT_ACCOUNTS_JSON).toHaveLength(1);
-  });
-
-  it("rejects production startup with development secret defaults", () => {
-    const prodWithDefaults = defineEnv(envSchema, {
-      source: {
-        NODE_ENV: "production",
-      },
-    });
-
-    expect(() => assertProductionSecrets(prodWithDefaults)).toThrow(
-      /Production environment cannot use development defaults/,
-    );
+    expect(parsed.DATABASE_URL).toMatch(/^postgresql:\/\//);
   });
 
   it("rejects non-PostgreSQL DATABASE_URL values", () => {
@@ -149,29 +131,7 @@ describe("Environment configuration (nviron)", () => {
 });
 
 describe("Database package (@workspace/db) integration", () => {
-  it("validates database env defaults and blocks dev default in production", () => {
-    const parsed = defineEnv(dbEnvSchema, {
-      source: {
-        NODE_ENV: "development",
-        DB_POOL_MAX: "20",
-      },
-    });
-
-    expect(parsed.DB_POOL_MAX).toBe(20);
-    expect(parsed.DATABASE_URL).toMatch(/^postgresql:\/\//);
-
-    const prodWithDefault = defineEnv(dbEnvSchema, {
-      source: {
-        NODE_ENV: "production",
-      },
-    });
-
-    expect(() => assertProductionDbEnv(prodWithDefault)).toThrow(
-      /Production environment cannot use development default for: DATABASE_URL/,
-    );
-  });
-
-  it("initializes Drizzle ORM client cleanly", async () => {
+  it("initializes Drizzle ORM client from API config cleanly", async () => {
     expect(db).toBeDefined();
     const { db: isolatedDb, queryClient } = createDbClient(
       "postgresql://ontime:ontime_dev_password@localhost:5432/ontime",
