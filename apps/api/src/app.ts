@@ -1,9 +1,11 @@
 import { Scalar } from "@scalar/express-api-reference";
+import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Logger } from "pino";
+import { auth } from "./config/auth.js";
 import { env } from "./config/env.js";
 import { createHttpLogger, logger } from "./config/logger.js";
 import { buildOpenApiDocument } from "./docs/openapi.js";
@@ -26,18 +28,23 @@ export function createApp(options?: CreateAppOptions): Express {
   const isProduction =
     options?.isProduction ?? env.NODE_ENV === "production";
   const appLogger = options?.appLogger ?? logger;
-  const openApiDocument = buildOpenApiDocument();
+  let openApiDocumentPromise: ReturnType<typeof buildOpenApiDocument> | null =
+    null;
 
   app.set("trust proxy", 1);
 
   // Request logging & correlation ID
   app.use(createHttpLogger(appLogger));
 
-  // Security headers (Scalar UI on /docs needs inline scripts/CDN assets)
+  // Security headers (Scalar UI on /docs and /api/auth/reference needs inline scripts/CDN assets)
   const apiHelmet = helmet();
   const docsHelmet = helmet({ contentSecurityPolicy: false });
   app.use((req, res, next) => {
-    if (req.path === "/docs" || req.path.startsWith("/docs/")) {
+    if (
+      req.path === "/docs" ||
+      req.path.startsWith("/docs/") ||
+      req.path === "/api/auth/reference"
+    ) {
       docsHelmet(req, res, next);
       return;
     }
@@ -52,7 +59,8 @@ export function createApp(options?: CreateAppOptions): Express {
     }),
   );
 
-  // NOTE: Better Auth (`/api/auth/*splat`) will be mounted here before express.json().
+  // Mount Better Auth handler BEFORE express.json() so request streams stay intact.
+  app.all("/api/auth/*splat", toNodeHandler(auth));
 
   // Body & cookie parsing
   app.use(express.json({ limit: "1mb" }));
@@ -72,8 +80,14 @@ export function createApp(options?: CreateAppOptions): Express {
   });
 
   // OpenAPI JSON & Scalar API Reference UI
-  app.get("/openapi.json", (_req, res) => {
-    res.json(openApiDocument);
+  app.get("/openapi.json", async (_req, res, next) => {
+    try {
+      openApiDocumentPromise ??= buildOpenApiDocument();
+      const openApiDocument = await openApiDocumentPromise;
+      res.json(openApiDocument);
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use(
@@ -93,6 +107,7 @@ export function createApp(options?: CreateAppOptions): Express {
       version: "v1",
       docsUrl: "/docs",
       openApiUrl: "/openapi.json",
+      authDocsUrl: "/api/auth/reference",
     });
   });
 

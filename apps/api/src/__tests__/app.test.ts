@@ -4,9 +4,16 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createApp } from "../app.js";
+import type { AuthSession } from "../config/auth.js";
 import { createDbClient, db } from "../config/db.js";
 import { envSchema } from "../config/env.js";
 import { createLogger } from "../config/logger.js";
+import {
+  createRequireAuth,
+  requireCafeAccess,
+  requireOnboardedCustomer,
+  requireRole,
+} from "../middleware/auth.js";
 import {
   AlreadyReviewedError,
   CafeClosedError,
@@ -298,25 +305,49 @@ describe("Express app & OpenAPI / Scalar UI", () => {
         version: "v1",
         docsUrl: "/docs",
         openApiUrl: "/openapi.json",
+        authDocsUrl: "/api/auth/reference",
       },
     });
   });
 
-  it("serves OpenAPI 3.1.0 JSON at /openapi.json", async () => {
+  it("serves OpenAPI 3.1.0 JSON at /openapi.json with Better Auth endpoints", async () => {
     const res = await request(testApp).get("/openapi.json");
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe("3.1.0");
     expect(res.body.info.title).toBe("ontime.et API");
     expect(res.body.paths["/health"]).toBeDefined();
     expect(res.body.paths["/api/v1"]).toBeDefined();
+    expect(res.body.paths["/api/auth/sign-up/email"]).toBeDefined();
+    expect(res.body.paths["/api/auth/sign-in/email"]).toBeDefined();
+    expect(res.body.paths["/api/auth/sign-in/email-otp"]).toBeDefined();
+    expect(res.body.paths["/api/auth/sign-in/social"]).toBeDefined();
+    expect(res.body.paths["/api/auth/sign-out"]).toBeDefined();
+    expect(res.body.paths["/api/auth/get-session"]).toBeDefined();
+    expect(res.body.components.schemas.User).toBeDefined();
+    expect(res.body.components.schemas.Session).toBeDefined();
   });
 
-  it("serves Scalar API Reference HTML at /docs without strict CSP blocking", async () => {
+  it("serves Scalar API Reference HTML at /docs and /api/auth/reference without strict CSP blocking", async () => {
     const res = await request(testApp).get("/docs");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
     expect(res.headers["content-security-policy"]).toBeUndefined();
     expect(res.text).toContain("/openapi.json");
+
+    const authDocsRes = await request(testApp).get("/api/auth/reference");
+    expect(authDocsRes.status).toBe(200);
+    expect(authDocsRes.headers["content-type"]).toContain("text/html");
+    expect(authDocsRes.headers["content-security-policy"]).toBeUndefined();
+  });
+
+  it("serves Better Auth healthcheck at GET /api/auth/ok and null session when unauthenticated", async () => {
+    const res = await request(testApp).get("/api/auth/ok");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+
+    const sessionRes = await request(testApp).get("/api/auth/get-session");
+    expect(sessionRes.status).toBe(200);
+    expect(sessionRes.body).toBeNull();
   });
 
   it("returns structured 404 NOT_FOUND for unknown routes", async () => {
@@ -324,5 +355,109 @@ describe("Express app & OpenAPI / Scalar UI", () => {
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("Auth middleware guards (Better Auth session & RBAC)", () => {
+  function createAuthMiddlewareTestApp(session: AuthSession | null) {
+    const app = express();
+    const requireMockAuth = createRequireAuth(async () => session);
+
+    app.get("/protected", requireMockAuth, (req, res) => {
+      sendSuccess(res, { user: req.user, session: req.authSession?.session });
+    });
+
+    app.get(
+      "/customer-onboarded",
+      requireMockAuth,
+      requireOnboardedCustomer,
+      (_req, res) => {
+        sendSuccess(res, { allowed: true });
+      },
+    );
+
+    app.get(
+      "/cafe-only",
+      requireMockAuth,
+      requireRole("CAFE_ADMIN"),
+      requireCafeAccess,
+      (_req, res) => {
+        sendSuccess(res, { allowed: true });
+      },
+    );
+
+    app.use(createErrorHandler({ isProduction: false }));
+    return app;
+  }
+
+  function makeSession(
+    overrides?: Partial<AuthSession["user"]>,
+  ): AuthSession {
+    const now = new Date();
+    return {
+      session: {
+        id: "ses_test_1",
+        token: "tok_test_1",
+        userId: "usr_test_1",
+        expiresAt: new Date(now.getTime() + 60_000),
+        createdAt: now,
+        updatedAt: now,
+        ipAddress: "127.0.0.1",
+        userAgent: "vitest",
+      },
+      user: {
+        id: "usr_test_1",
+        name: "Abebe Kebede",
+        email: "abebe@aastu.edu.et",
+        emailVerified: true,
+        image: null,
+        role: "CUSTOMER",
+        cafeId: null,
+        onboardingCompleted: false,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        ...overrides,
+      },
+    };
+  }
+
+  it("returns 401 when session is missing and 403 when user is deactivated", async () => {
+    const anonApp = createAuthMiddlewareTestApp(null);
+    const anonRes = await request(anonApp).get("/protected");
+    expect(anonRes.status).toBe(401);
+    expect(anonRes.body.error.code).toBe("UNAUTHORIZED");
+
+    const inactiveApp = createAuthMiddlewareTestApp(
+      makeSession({ isActive: false }),
+    );
+    const inactiveRes = await request(inactiveApp).get("/protected");
+    expect(inactiveRes.status).toBe(403);
+    expect(inactiveRes.body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("enforces customer onboarding and role/cafe guards", async () => {
+    const unboardedApp = createAuthMiddlewareTestApp(
+      makeSession({ role: "CUSTOMER", onboardingCompleted: false }),
+    );
+    const onboardingRes = await request(unboardedApp).get(
+      "/customer-onboarded",
+    );
+    expect(onboardingRes.status).toBe(403);
+    expect(onboardingRes.body.error.code).toBe("ONBOARDING_REQUIRED");
+
+    const customerToCafeRes = await request(unboardedApp).get("/cafe-only");
+    expect(customerToCafeRes.status).toBe(403);
+    expect(customerToCafeRes.body.error.code).toBe("FORBIDDEN");
+
+    const cafeAdminApp = createAuthMiddlewareTestApp(
+      makeSession({
+        role: "CAFE_ADMIN",
+        cafeId: "550e8400-e29b-41d4-a716-446655440000",
+      }),
+    );
+    const cafeOkRes = await request(cafeAdminApp).get("/cafe-only");
+    expect(cafeOkRes.status).toBe(200);
+    expect(cafeOkRes.body.data.allowed).toBe(true);
   });
 });
