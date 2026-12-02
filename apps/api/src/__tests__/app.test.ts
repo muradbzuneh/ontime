@@ -141,7 +141,7 @@ describe("Database package (@workspace/db) integration", () => {
   it("initializes Drizzle ORM client from API config cleanly", async () => {
     expect(db).toBeDefined();
     const { db: isolatedDb, queryClient } = createDbClient(
-      "postgresql://ontime:ontime_dev_password@localhost:5432/ontime",
+      "postgresql://ontime:ontime_dev_password@localhost:5433/ontime",
       { max: 2 },
     );
     expect(isolatedDb).toBeDefined();

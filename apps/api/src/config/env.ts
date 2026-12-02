@@ -46,7 +46,7 @@ export const envSchema = {
         url.startsWith("postgresql://") || url.startsWith("postgres://"),
       { message: "Database URL must be PostgreSQL" },
     )
-    .default("postgresql://ontime:ontime_dev_password@localhost:5432/ontime"),
+    .default("postgresql://ontime:ontime_dev_password@localhost:5433/ontime"),
 
   BETTER_AUTH_SECRET: z
     .string()
