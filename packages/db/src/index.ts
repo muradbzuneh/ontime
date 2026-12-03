@@ -1,4 +1,20 @@
 export {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+export {
   checkDatabaseConnection,
   closeDatabase,
   createDbClient,
