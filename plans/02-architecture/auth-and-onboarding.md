@@ -11,9 +11,10 @@
 
 | Actor | Auth Method | Better Auth Mechanism | Notes |
 | --- | --- | --- | --- |
+| `CUSTOMER` | **Email + Password** | `emailAndPassword` (`disableSignUp: false`) | Public self-signup/sign-in with scrypt password hashing; `role` remains locked to `CUSTOMER` (`input: false`) |
 | `CUSTOMER` | **Google OAuth** | `socialProviders.google` | Zero-password sign-in/up for students & teachers |
 | `CUSTOMER` | **Email OTP** | `emailOTP` plugin (6-digit code) | Passwordless email login/signup via SMTP / Resend |
-| `CAFE_ADMIN` | **Email + Password** or **Email OTP** | `emailAndPassword` (`disableSignUp: true` publicly) + `emailOTP` | Super Admin creates `CAFE_ADMIN` accounts via `auth.api` / admin service; no public cafe self-signup |
+| `CAFE_ADMIN` | **Email + Password** or **Email OTP** | `emailAndPassword` + `emailOTP` | Super Admin creates `CAFE_ADMIN` accounts via `auth.api` / admin service; public signup only assigns `CUSTOMER` |
 | `SUPER_ADMIN` | **Email + Password** / **Email OTP** | Seeded account (`role = 'SUPER_ADMIN'`) | API-only for MVP |
 | *(Future Mobile)* | **Bearer Token** | `bearer()` plugin | Seamless transition when building React Native / Expo app |
 
