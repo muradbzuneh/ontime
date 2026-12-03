@@ -1,3 +1,4 @@
+import "./docs/extend-zod.js";
 import http from "node:http";
 import { closeDatabase, queryClient } from "./config/db.js";
 import { env } from "./config/env.js";
