@@ -531,10 +531,15 @@ describe("Better Auth email + password signup & signin persistence", () => {
       expect(signInRes.body.user.email).toBe(email);
       const setCookie = signInRes.headers["set-cookie"];
       expect(setCookie).toBeDefined();
+      const cookieHeader = Array.isArray(setCookie)
+        ? setCookie
+        : setCookie
+          ? [setCookie]
+          : [];
 
       const sessionRes = await request(testApp)
         .get("/api/auth/get-session")
-        .set("Cookie", setCookie ?? []);
+        .set("Cookie", cookieHeader);
 
       expect(sessionRes.status).toBe(200);
       expect(sessionRes.body.user.email).toBe(email);
