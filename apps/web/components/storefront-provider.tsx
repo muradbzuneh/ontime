@@ -11,7 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -22,7 +21,7 @@ import {
 } from "@workspace/ui/components/dialog"
 import { FoodImage } from "@workspace/ui/components/food-artwork"
 import { PriceTag } from "@workspace/ui/components/price-tag"
-import { RatingChip, RatingStars } from "@workspace/ui/components/rating"
+import { RatingStars } from "@workspace/ui/components/rating"
 import { CartDrawer, type CartEntry } from "@/components/cart-drawer"
 import { CompareTray } from "@/components/compare-tray"
 import {
@@ -39,9 +38,8 @@ interface StorefrontContextValue {
   setCartOpen: (open: boolean) => void
   activeCafe?: CafeCardItem
   compareIds: string[]
-  setActiveFood: (item: FoodCardItem | null) => void
   openCompareDialog: () => void
-  addToCart: (item: FoodCardItem) => void
+  addToCart: (item: FoodCardItem, quantity?: number) => void
   updateQty: (foodId: string, delta: number) => void
   removeFromCart: (foodId: string) => void
   clearCart: () => void
@@ -70,14 +68,15 @@ export function StorefrontProvider({
     { item: SAMPLE_FOODS[0]!, quantity: 1 },
   ])
   const [cartOpen, setCartOpen] = React.useState(false)
-  const [pendingSwitchItem, setPendingSwitchItem] =
-    React.useState<FoodCardItem | null>(null)
+  const [pendingSwitch, setPendingSwitch] = React.useState<{
+    item: FoodCardItem
+    quantity: number
+  } | null>(null)
   const [compareIds, setCompareIds] = React.useState<string[]>([
     SAMPLE_FOODS[0]!.id,
     SAMPLE_FOODS[6]!.id,
   ])
   const [compareDialogOpen, setCompareDialogOpen] = React.useState(false)
-  const [activeFood, setActiveFood] = React.useState<FoodCardItem | null>(null)
 
   const activeCafeId = cartEntries[0]?.item.cafeId
   const activeCafe = SAMPLE_CAFES.find((c) => c.id === activeCafeId)
@@ -87,9 +86,9 @@ export function StorefrontProvider({
   )
 
   const addToCart = React.useCallback(
-    (item: FoodCardItem) => {
+    (item: FoodCardItem, quantity = 1) => {
       if (activeCafeId && activeCafeId !== item.cafeId) {
-        setPendingSwitchItem(item)
+        setPendingSwitch({ item, quantity })
         return
       }
       setCartEntries((prev) => {
@@ -97,22 +96,24 @@ export function StorefrontProvider({
         if (existing) {
           return prev.map((entry) =>
             entry.item.id === item.id
-              ? { ...entry, quantity: entry.quantity + 1 }
+              ? { ...entry, quantity: entry.quantity + quantity }
               : entry
           )
         }
-        return [...prev, { item, quantity: 1 }]
+        return [...prev, { item, quantity }]
       })
     },
     [activeCafeId]
   )
 
   const confirmCafeSwitch = React.useCallback(() => {
-    if (!pendingSwitchItem) return
-    setCartEntries([{ item: pendingSwitchItem, quantity: 1 }])
-    setPendingSwitchItem(null)
+    if (!pendingSwitch) return
+    setCartEntries([
+      { item: pendingSwitch.item, quantity: pendingSwitch.quantity },
+    ])
+    setPendingSwitch(null)
     setCartOpen(true)
-  }, [pendingSwitchItem])
+  }, [pendingSwitch])
 
   const updateQty = React.useCallback((foodId: string, delta: number) => {
     setCartEntries((prev) =>
@@ -160,7 +161,6 @@ export function StorefrontProvider({
       setCartOpen,
       activeCafe,
       compareIds,
-      setActiveFood,
       openCompareDialog: () => setCompareDialogOpen(true),
       addToCart,
       updateQty,
@@ -209,8 +209,8 @@ export function StorefrontProvider({
       />
 
       <AlertDialog
-        open={Boolean(pendingSwitchItem)}
-        onOpenChange={(open) => !open && setPendingSwitchItem(null)}
+        open={Boolean(pendingSwitch)}
+        onOpenChange={(open) => !open && setPendingSwitch(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -225,89 +225,11 @@ export function StorefrontProvider({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep current tray</AlertDialogCancel>
             <AlertDialogAction variant="brand" onClick={confirmCafeSwitch}>
-              Switch to {pendingSwitchItem?.cafeName}
+              Switch to {pendingSwitch?.item.cafeName}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <Dialog
-        open={Boolean(activeFood)}
-        onOpenChange={(open) => !open && setActiveFood(null)}
-      >
-        <DialogContent className="sm:max-w-lg">
-          {activeFood && (
-            <>
-              <FoodImage
-                src={activeFood.imageUrl}
-                alt={activeFood.title}
-                seed={activeFood.id}
-                categorySlug={activeFood.categorySlug}
-                size="lg"
-                className="aspect-[16/10] w-full rounded-[var(--radius-inner)]"
-              />
-              <DialogHeader>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="brand">{activeFood.categoryName}</Badge>
-                  <RatingChip
-                    value={activeFood.rating}
-                    count={activeFood.ratingCount}
-                  />
-                </div>
-                <DialogTitle className="pt-1 text-2xl">
-                  {activeFood.title}
-                </DialogTitle>
-                <DialogDescription>{activeFood.description}</DialogDescription>
-              </DialogHeader>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="tile p-3.5">
-                  <p className="text-xs text-muted-foreground">Price</p>
-                  <PriceTag
-                    santim={activeFood.priceSantim}
-                    size="sm"
-                    className="mt-1"
-                  />
-                </div>
-                <div className="tile p-3.5">
-                  <p className="text-xs text-muted-foreground">Est. ready</p>
-                  <p className="numeral mt-1 text-base">
-                    ~{activeFood.prepMinutes + activeFood.queueWaitMinutes} min
-                  </p>
-                </div>
-                <div className="tile p-3.5">
-                  <p className="text-xs text-muted-foreground">Cafe</p>
-                  <p className="mt-1 truncate text-xs font-semibold">
-                    {activeFood.cafeName}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-2.5">
-                <Button
-                  variant="brand"
-                  size="lg"
-                  className="flex-1"
-                  onClick={() => {
-                    addToCart(activeFood)
-                    setActiveFood(null)
-                    setCartOpen(true)
-                  }}
-                >
-                  Add to tray
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => toggleCompare(activeFood)}
-                >
-                  {compareIds.includes(activeFood.id) ? "Compared" : "Compare"}
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={compareDialogOpen} onOpenChange={setCompareDialogOpen}>
         <DialogContent className="sm:max-w-3xl">

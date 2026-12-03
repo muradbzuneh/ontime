@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
@@ -18,11 +19,11 @@ import type { FoodCardItem } from "@/lib/ui-sample-data"
 
 export interface FoodCardProps {
   item: FoodCardItem
+  href?: string
   inCartQuantity?: number
   isCompared?: boolean
   onAddToCart?: (item: FoodCardItem) => void
   onToggleCompare?: (item: FoodCardItem) => void
-  onSelect?: (item: FoodCardItem) => void
   highlightNote?: string
 }
 
@@ -33,11 +34,11 @@ export interface FoodCardProps {
  */
 export function FoodCard({
   item,
+  href,
   inCartQuantity = 0,
   isCompared = false,
   onAddToCart,
   onToggleCompare,
-  onSelect,
   highlightNote,
 }: FoodCardProps) {
   const totalEta = item.prepMinutes + item.queueWaitMinutes
@@ -51,10 +52,7 @@ export function FoodCard({
       : 0
 
   return (
-    <Card
-      variant="interactive"
-      className="relative flex flex-col gap-0 p-2.5"
-    >
+    <Card variant="interactive" className="relative flex flex-col gap-0 p-2.5">
       <div className="relative overflow-hidden rounded-[var(--radius-inner)]">
         <FoodImage
           src={item.imageUrl}
@@ -66,7 +64,7 @@ export function FoodCard({
 
         {/* Top-left floating ETA / discount cluster */}
         <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-obsidian/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full bg-obsidian/85 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums backdrop-blur-md">
             <HugeiconsIcon icon={Clock01Icon} className="size-3 text-chart-2" />
             ~{totalEta} min
           </span>
@@ -113,13 +111,16 @@ export function FoodCard({
         </p>
 
         <h3 className="mt-1 line-clamp-2 font-heading text-[17px] leading-snug font-semibold tracking-[-0.02em] text-foreground">
-          <button
-            type="button"
-            onClick={() => onSelect?.(item)}
-            className="text-left after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none"
-          >
-            {item.title}
-          </button>
+          {href ? (
+            <Link
+              href={href}
+              className="text-left after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none"
+            >
+              {item.title}
+            </Link>
+          ) : (
+            item.title
+          )}
         </h3>
 
         <p className="mt-1 line-clamp-1 text-[13px] text-muted-foreground">
@@ -155,7 +156,11 @@ export function FoodCard({
                   : "bg-ink-surface text-ink-foreground hover:opacity-90"
               )}
             >
-              <HugeiconsIcon icon={Add01Icon} className="size-3.5" strokeWidth={2.4} />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                className="size-3.5"
+                strokeWidth={2.4}
+              />
               <span>{inCartQuantity > 0 ? inCartQuantity : "Add"}</span>
             </button>
           </div>

@@ -65,7 +65,6 @@ export function StorefrontHome() {
     compareIds,
     addToCart,
     toggleCompare,
-    setActiveFood,
     openCompareDialog,
     getCartQuantity,
   } = useStorefront()
@@ -318,11 +317,11 @@ export function StorefrontHome() {
                 <FoodCard
                   key={item.id}
                   item={item}
+                  href={`/items/${item.id}`}
                   inCartQuantity={getCartQuantity(item.id)}
                   isCompared={compareIds.includes(item.id)}
                   onAddToCart={addToCart}
                   onToggleCompare={toggleCompare}
-                  onSelect={setActiveFood}
                 />
               ))}
             </div>

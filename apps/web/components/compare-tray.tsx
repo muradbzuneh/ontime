@@ -1,8 +1,14 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon, Cancel01Icon, GitCompareIcon } from "@hugeicons/core-free-icons"
+import {
+  ArrowRight01Icon,
+  Cancel01Icon,
+  GitCompareIcon,
+} from "@hugeicons/core-free-icons"
 import { Button } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 import type { FoodCardItem } from "@/lib/ui-sample-data"
 
 export interface CompareTrayProps {
@@ -18,10 +24,17 @@ export function CompareTray({
   onClear,
   onCompare,
 }: CompareTrayProps) {
+  const pathname = usePathname()
+
   if (items.length === 0) return null
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 px-4">
+    <div
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-5 z-40 px-4",
+        pathname.startsWith("/items/") && "max-lg:bottom-24"
+      )}
+    >
       <div className="surface-dark pointer-events-auto mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 py-3 shadow-[var(--shadow-lift)]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-chart-2">

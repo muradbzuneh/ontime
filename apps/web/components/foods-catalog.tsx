@@ -82,13 +82,8 @@ export function FoodsCatalog() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const {
-    compareIds,
-    addToCart,
-    toggleCompare,
-    setActiveFood,
-    getCartQuantity,
-  } = useStorefront()
+  const { compareIds, addToCart, toggleCompare, getCartQuantity } =
+    useStorefront()
 
   const [filtersOpen, setFiltersOpen] = React.useState(false)
   const paginationSentinelRef = React.useRef<HTMLDivElement>(null)
@@ -578,11 +573,11 @@ export function FoodsCatalog() {
                   <FoodCard
                     key={item.id}
                     item={item}
+                    href={`/items/${item.id}`}
                     inCartQuantity={getCartQuantity(item.id)}
                     isCompared={compareIds.includes(item.id)}
                     onAddToCart={addToCart}
                     onToggleCompare={toggleCompare}
-                    onSelect={setActiveFood}
                   />
                 ))}
               </div>
