@@ -1,3 +1,4 @@
+import "./docs/extend-zod.js";
 import { Scalar } from "@scalar/express-api-reference";
 import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
@@ -13,6 +14,8 @@ import {
   createErrorHandler,
   notFoundHandler,
 } from "./middleware/error-handler.js";
+import { cafeAdminRouter } from "./modules/cafe-admin/cafe-admin.routes.js";
+import { uploadsRouter } from "./modules/uploads/uploads.routes.js";
 import { sendSuccess } from "./utils/response.js";
 
 export interface CreateAppOptions {
@@ -110,6 +113,9 @@ export function createApp(options?: CreateAppOptions): Express {
       authDocsUrl: "/api/auth/reference",
     });
   });
+
+  apiV1Router.use("/uploads", uploadsRouter);
+  apiV1Router.use("/cafe", cafeAdminRouter);
 
   app.use("/api/v1", apiV1Router);
 
