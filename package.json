@@ -23,7 +23,8 @@
     "db:pull": "pnpm --filter @workspace/db db:pull",
     "db:check": "pnpm --filter @workspace/db db:check",
     "db:drop": "pnpm --filter @workspace/db db:drop",
-    "db:studio": "pnpm --filter @workspace/db db:studio"
+    "db:studio": "pnpm --filter @workspace/db db:studio",
+    "db:seed": "pnpm --filter @workspace/db db:seed"
   },
   "devDependencies": {
     "@workspace/eslint-config": "workspace:*",

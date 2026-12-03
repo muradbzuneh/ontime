@@ -1,13 +1,13 @@
+import "./extend-zod.js";
 import {
   OpenApiGeneratorV31,
   OpenAPIRegistry,
-  extendZodWithOpenApi,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
 import { auth } from "../config/auth.js";
 import { env } from "../config/env.js";
-
-extendZodWithOpenApi(z);
+import { registerCafeAdminOpenApi } from "../modules/cafe-admin/cafe-admin.openapi.js";
+import { registerUploadsOpenApi } from "../modules/uploads/uploads.openapi.js";
 
 export const registry = new OpenAPIRegistry();
 
@@ -114,6 +114,9 @@ registry.registerPath({
     },
   },
 });
+
+registerUploadsOpenApi(registry, ErrorResponseSchema);
+registerCafeAdminOpenApi(registry, ErrorResponseSchema);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

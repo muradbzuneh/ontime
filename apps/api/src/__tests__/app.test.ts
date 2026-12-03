@@ -318,6 +318,23 @@ describe("Express app & OpenAPI / Scalar UI", () => {
     expect(res.body.info.title).toBe("ontime.et API");
     expect(res.body.paths["/health"]).toBeDefined();
     expect(res.body.paths["/api/v1"]).toBeDefined();
+    expect(res.body.paths["/api/v1/uploads/presign"]).toBeDefined();
+    expect(res.body.paths["/api/v1/uploads/private-url"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/profile"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/bank-accounts"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/bank-accounts/{id}"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/menu"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/menu/{id}"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/orders"]).toBeDefined();
+    expect(
+      res.body.paths["/api/v1/cafe/orders/{id}/verify-payment"],
+    ).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/orders/{id}/status"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/orders/verify-qr"]).toBeDefined();
+    expect(res.body.paths["/api/v1/cafe/settlements"]).toBeDefined();
+    expect(
+      res.body.paths["/api/v1/cafe/settlements/{id}/proof"],
+    ).toBeDefined();
     expect(res.body.paths["/api/auth/sign-up/email"]).toBeDefined();
     expect(res.body.paths["/api/auth/sign-in/email"]).toBeDefined();
     expect(res.body.paths["/api/auth/sign-in/email-otp"]).toBeDefined();
