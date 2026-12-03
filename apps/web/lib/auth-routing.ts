@@ -1,4 +1,8 @@
 function requestedCallbackPath() {
+  if (typeof window === "undefined") {
+    return "/"
+  }
+
   const candidate = new URLSearchParams(window.location.search).get(
     "callbackUrl"
   )
@@ -17,6 +21,10 @@ function requestedCallbackPath() {
 }
 
 export function getAuthCallbackURL() {
+  if (typeof window === "undefined") {
+    return "/auth/callback"
+  }
+
   const callbackUrl = new URL("/auth/callback", window.location.origin)
   callbackUrl.searchParams.set("callbackUrl", requestedCallbackPath())
   return callbackUrl.toString()

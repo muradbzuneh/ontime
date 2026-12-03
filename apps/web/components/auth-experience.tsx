@@ -8,14 +8,22 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
+  Key01Icon,
+  LockPasswordIcon,
+  Logout01Icon,
   Mail01Icon,
+  UserIcon,
+  ViewIcon,
+  ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { BrandLogo } from "@/components/brand-logo"
 import { authClient } from "@/lib/auth-client"
 import { getAuthCallbackURL, getPostLoginPath } from "@/lib/auth-routing"
 
+type AuthMethod = "password" | "otp"
 type FormStep = "email" | "code"
 
 export function AuthExperience({
@@ -24,13 +32,19 @@ export function AuthExperience({
   intent?: "sign-in" | "sign-up"
 }) {
   const router = useRouter()
+  const { data: activeSession } = authClient.useSession()
+
+  const [authMethod, setAuthMethod] = React.useState<AuthMethod>("password")
   const [step, setStep] = React.useState<FormStep>("email")
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
+  const [showPassword, setShowPassword] = React.useState(false)
   const [otp, setOtp] = React.useState("")
   const [isBusy, setIsBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
+
   const isSignUp = intent === "sign-up"
 
   function handleError(message: string | undefined) {
@@ -39,14 +53,29 @@ export function AuthExperience({
     )
   }
 
+  function handleMethodChange(value: string) {
+    if (value !== "password" && value !== "otp") return
+    setAuthMethod(value)
+    setStep("email")
+    setOtp("")
+    setError(null)
+    setNotice(null)
+  }
+
   async function sendCode() {
+    const normalizedEmail = email.trim()
+    if (!normalizedEmail) {
+      setError("Please enter your email address.")
+      return
+    }
+
     setError(null)
     setNotice(null)
     setIsBusy(true)
 
     try {
       const result = await authClient.emailOtp.sendVerificationOtp({
-        email,
+        email: normalizedEmail,
         type: "sign-in",
       })
 
@@ -56,7 +85,93 @@ export function AuthExperience({
       }
 
       setStep("code")
-      setNotice(`A six-digit code is on its way to ${email}.`)
+      setNotice(`A six-digit code is on its way to ${normalizedEmail}.`)
+    } catch {
+      handleError(undefined)
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  async function submitPasswordAuth() {
+    const normalizedName = name.trim()
+    const normalizedEmail = email.trim()
+
+    if (isSignUp && normalizedName.length < 2) {
+      setError("Please enter your full name (at least 2 characters).")
+      return
+    }
+
+    if (!normalizedEmail) {
+      setError("Please enter a valid email address.")
+      return
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.")
+      return
+    }
+
+    setIsBusy(true)
+
+    try {
+      const callbackURL = getAuthCallbackURL()
+      const result = isSignUp
+        ? await authClient.signUp.email({
+            name: normalizedName,
+            email: normalizedEmail,
+            password,
+            callbackURL,
+          })
+        : await authClient.signIn.email({
+            email: normalizedEmail,
+            password,
+            callbackURL,
+          })
+
+      if (result.error) {
+        handleError(result.error.message)
+        return
+      }
+
+      router.replace(getPostLoginPath(result.data?.user))
+      router.refresh()
+    } catch {
+      handleError(undefined)
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  async function submitOtpAuth() {
+    const normalizedEmail = email.trim()
+
+    if (step === "email") {
+      if (isSignUp && name.trim().length < 2) {
+        setError("Please enter your full name (at least 2 characters).")
+        return
+      }
+      await sendCode()
+      return
+    }
+
+    setIsBusy(true)
+
+    try {
+      const result = await authClient.signIn.emailOtp({
+        email: normalizedEmail,
+        otp,
+        callbackURL: getAuthCallbackURL(),
+        ...(isSignUp ? { name: name.trim() } : {}),
+      })
+
+      if (result.error) {
+        handleError(result.error.message)
+        return
+      }
+
+      router.replace(getPostLoginPath(result.data?.user))
+      router.refresh()
     } catch {
       handleError(undefined)
     } finally {
@@ -69,36 +184,17 @@ export function AuthExperience({
     setError(null)
     setNotice(null)
 
-    if (step === "email") {
-      await sendCode()
+    if (authMethod === "password") {
+      await submitPasswordAuth()
       return
     }
 
-    setIsBusy(true)
-
-    try {
-      const result = await authClient.signIn.emailOtp({
-        email,
-        otp,
-        callbackURL: getAuthCallbackURL(),
-        ...(isSignUp ? { name: name.trim() } : {}),
-      })
-
-      if (result.error) {
-        handleError(result.error.message)
-        return
-      }
-
-      router.replace(getPostLoginPath(result.data?.user))
-    } catch {
-      handleError(undefined)
-    } finally {
-      setIsBusy(false)
-    }
+    await submitOtpAuth()
   }
 
   async function signInWithGoogle() {
     setError(null)
+    setNotice(null)
     setIsBusy(true)
 
     try {
@@ -113,6 +209,18 @@ export function AuthExperience({
       }
     } catch {
       handleError(undefined)
+      setIsBusy(false)
+    }
+  }
+
+  async function handleSignOut() {
+    setError(null)
+    setNotice(null)
+    setIsBusy(true)
+    try {
+      await authClient.signOut()
+      router.refresh()
+    } finally {
       setIsBusy(false)
     }
   }
@@ -144,9 +252,43 @@ export function AuthExperience({
           <p className="mx-auto mt-4 max-w-sm text-[15px] leading-6 text-muted-foreground">
             {isSignUp
               ? "Create your customer account and make your campus breaks count."
-              : "Sign in with the email on your customer or invited cafe account. We’ll take you to the right place."}
+              : "Sign in with your customer or invited cafe account. We’ll take you to the right place."}
           </p>
         </div>
+
+        {activeSession?.user && (
+          <div className="mb-6 rounded-2xl bg-card p-4 shadow-[var(--shadow-pop)] ring-1 ring-foreground/[0.05]">
+            <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+              Active session
+            </p>
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              Signed in as {activeSession.user.name} ({activeSession.user.email})
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="brand"
+                size="sm"
+                onClick={() =>
+                  router.push(getPostLoginPath(activeSession.user))
+                }
+              >
+                Continue to account
+                <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isBusy}
+                onClick={handleSignOut}
+              >
+                <HugeiconsIcon icon={Logout01Icon} className="size-3.5" />
+                Sign out
+              </Button>
+            </div>
+          </div>
+        )}
 
         {step === "email" && (
           <Button
@@ -176,7 +318,26 @@ export function AuthExperience({
           </div>
         )}
 
-        {step === "code" && (
+        {step === "email" && (
+          <Tabs
+            value={authMethod}
+            onValueChange={handleMethodChange}
+            className="mb-5"
+          >
+            <TabsList variant="segmented" className="grid w-full grid-cols-2">
+              <TabsTrigger value="password">
+                <HugeiconsIcon icon={LockPasswordIcon} className="size-4" />
+                Password
+              </TabsTrigger>
+              <TabsTrigger value="otp">
+                <HugeiconsIcon icon={Key01Icon} className="size-4" />
+                Email code
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+
+        {authMethod === "otp" && step === "code" && (
           <button
             type="button"
             onClick={() => {
@@ -193,7 +354,7 @@ export function AuthExperience({
         )}
 
         <form onSubmit={submit} className="space-y-4">
-          {step === "code" ? (
+          {authMethod === "otp" && step === "code" ? (
             <div className="space-y-3">
               <div>
                 <label
@@ -239,19 +400,26 @@ export function AuthExperience({
                   <label className="text-sm font-semibold" htmlFor="name">
                     Your name
                   </label>
-                  <Input
-                    id="name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    placeholder="Abebe Kebede"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    className="h-12 rounded-2xl bg-card"
-                    required
-                  />
+                  <div className="relative">
+                    <HugeiconsIcon
+                      icon={UserIcon}
+                      className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      id="name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Abebe Kebede"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      className="h-12 rounded-2xl bg-card pl-11"
+                      required
+                    />
+                  </div>
                 </div>
               )}
+
               <div className="space-y-2">
                 <label className="text-sm font-semibold" htmlFor="email">
                   Email address
@@ -274,6 +442,57 @@ export function AuthExperience({
                   />
                 </div>
               </div>
+
+              {authMethod === "password" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-semibold" htmlFor="password">
+                      Password
+                    </label>
+                    {isSignUp && (
+                      <span className="text-xs text-muted-foreground">
+                        Min. 8 characters
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <HugeiconsIcon
+                      icon={LockPasswordIcon}
+                      className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      id="password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={
+                        isSignUp ? "new-password" : "current-password"
+                      }
+                      placeholder={
+                        isSignUp ? "Create a strong password" : "••••••••"
+                      }
+                      minLength={8}
+                      maxLength={128}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="h-12 rounded-2xl bg-card pr-11 pl-11"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground transition hover:bg-wash hover:text-foreground"
+                    >
+                      <HugeiconsIcon
+                        icon={showPassword ? ViewOffSlashIcon : ViewIcon}
+                        className="size-[18px]"
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -299,15 +518,22 @@ export function AuthExperience({
             variant="brand"
             size="lg"
             className="w-full"
-            disabled={isBusy || (step === "code" && otp.length !== 6)}
+            disabled={
+              isBusy ||
+              (authMethod === "otp" && step === "code" && otp.length !== 6)
+            }
           >
             {isBusy
               ? "Please wait…"
-              : step === "code"
-                ? "Verify and continue"
-                : isSignUp
-                  ? "Create account with email"
-                  : "Send me a sign-in code"}
+              : authMethod === "password"
+                ? isSignUp
+                  ? "Create account"
+                  : "Sign in"
+                : step === "code"
+                  ? "Verify and continue"
+                  : isSignUp
+                    ? "Create account with code"
+                    : "Send me a sign-in code"}
             <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
           </Button>
         </form>

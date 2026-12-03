@@ -1,3 +1,4 @@
+import { checkDatabaseConnection } from "@workspace/db";
 import express from "express";
 import { defineEnv } from "nviron";
 import request from "supertest";
@@ -5,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createApp } from "../app.js";
 import type { AuthSession } from "../config/auth.js";
-import { createDbClient, db } from "../config/db.js";
+import { createDbClient, db, queryClient } from "../config/db.js";
 import { envSchema } from "../config/env.js";
 import { createLogger } from "../config/logger.js";
 import {
@@ -459,5 +460,70 @@ describe("Auth middleware guards (Better Auth session & RBAC)", () => {
     const cafeOkRes = await request(cafeAdminApp).get("/cafe-only");
     expect(cafeOkRes.status).toBe(200);
     expect(cafeOkRes.body.data.allowed).toBe(true);
+  });
+});
+
+describe("Better Auth email + password signup & signin persistence", () => {
+  const testApp = createApp({ isProduction: false, appLogger: silentLogger });
+
+  it("registers a customer, stores credential in DB, enforces role=CUSTOMER, and signs in", async () => {
+    let dbAvailable = false;
+    try {
+      dbAvailable = await checkDatabaseConnection(db);
+    } catch {
+      dbAvailable = false;
+    }
+
+    if (!dbAvailable) {
+      return;
+    }
+
+    const email = `vitest-auth-${Date.now()}@aastu.edu.et`;
+    const password = "TestPassword123!";
+
+    try {
+      const signUpRes = await request(testApp)
+        .post("/api/auth/sign-up/email")
+        .set("Origin", "http://localhost:3000")
+        .send({
+          name: "Vitest Student",
+          email,
+          password,
+          role: "SUPER_ADMIN",
+        });
+
+      expect(signUpRes.status).toBe(200);
+      expect(signUpRes.body.user.email).toBe(email);
+      expect(signUpRes.body.user.role).toBe("CUSTOMER");
+      expect(signUpRes.body.user.onboardingCompleted).toBe(false);
+
+      const userId = signUpRes.body.user.id as string;
+      const savedAccounts = await queryClient<
+        Array<{ provider_id: string; password: string | null }>
+      >`SELECT provider_id, password FROM accounts WHERE user_id = ${userId}`;
+      expect(savedAccounts).toHaveLength(1);
+      expect(savedAccounts[0]?.provider_id).toBe("credential");
+      expect(savedAccounts[0]?.password).toBeTruthy();
+
+      const signInRes = await request(testApp)
+        .post("/api/auth/sign-in/email")
+        .set("Origin", "http://localhost:3000")
+        .send({ email, password });
+
+      expect(signInRes.status).toBe(200);
+      expect(signInRes.body.user.email).toBe(email);
+      const setCookie = signInRes.headers["set-cookie"];
+      expect(setCookie).toBeDefined();
+
+      const sessionRes = await request(testApp)
+        .get("/api/auth/get-session")
+        .set("Cookie", setCookie ?? []);
+
+      expect(sessionRes.status).toBe(200);
+      expect(sessionRes.body.user.email).toBe(email);
+      expect(sessionRes.body.user.role).toBe("CUSTOMER");
+    } finally {
+      await queryClient`DELETE FROM users WHERE email = ${email}`;
+    }
   });
 });
