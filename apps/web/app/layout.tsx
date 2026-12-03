@@ -1,12 +1,33 @@
-import { Geist, Geist_Mono, Roboto, Raleway } from "next/font/google"
+import type { Metadata } from "next"
+import { Geist_Mono, Raleway, Roboto } from "next/font/google"
 
 import "@workspace/ui/globals.css"
+import { StorefrontProvider } from "@/components/storefront-provider"
 import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@workspace/ui/lib/utils";
+import { cn } from "@workspace/ui/lib/utils"
 
-const ralewayHeading = Raleway({subsets:['latin'],variable:'--font-heading'});
+export const metadata: Metadata = {
+  title: "ontime.et — Campus Food Pre-Ordering & Pickup",
+  description:
+    "Skip the physical line at university cafes. Compare dishes, pay directly, and pick up on time.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+}
 
-const roboto = Roboto({subsets:['latin'],variable:'--font-sans'})
+const ralewayHeading = Raleway({
+  subsets: ["latin"],
+  variable: "--font-heading",
+})
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  variable: "--font-sans",
+})
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -22,10 +43,18 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", roboto.variable, ralewayHeading.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        roboto.variable,
+        ralewayHeading.variable
+      )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <StorefrontProvider>{children}</StorefrontProvider>
+        </ThemeProvider>
       </body>
     </html>
   )
