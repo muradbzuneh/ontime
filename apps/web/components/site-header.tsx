@@ -138,13 +138,17 @@ export function SiteHeader({
               strokeWidth={1.9}
             />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground ring-2 ring-background tabular-nums">
+              <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground tabular-nums ring-2 ring-background">
                 {cartCount}
               </span>
             )}
           </button>
 
-          <Button variant="ink" className="hidden sm:inline-flex">
+          <Button
+            variant="ink"
+            className="hidden sm:inline-flex"
+            onClick={() => router.push("/login")}
+          >
             Sign in
           </Button>
 
@@ -202,7 +206,12 @@ export function SiteHeader({
               })}
             </nav>
             <div className="flex justify-end border-t border-border pt-3">
-              <Button variant="ink" size="sm" className="w-full">
+              <Button
+                variant="ink"
+                size="sm"
+                className="w-full"
+                onClick={() => router.push("/login")}
+              >
                 Sign in
               </Button>
             </div>
