@@ -19,11 +19,8 @@ function isPlaceholder(value) {
   );
 }
 
-function shouldGenerateSecret(key, value) {
-  if (isPlaceholder(value)) {
-    return true;
-  }
-  return key.endsWith("_SECRET") && value.trim().length === 0;
+function shouldGenerateSecret(_key, value) {
+  return isPlaceholder(value);
 }
 
 function generateSecret() {

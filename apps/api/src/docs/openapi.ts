@@ -4,6 +4,7 @@ import {
   extendZodWithOpenApi,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import { auth } from "../config/auth.js";
 import { env } from "../config/env.js";
 
 extendZodWithOpenApi(z);
@@ -73,6 +74,7 @@ const ApiIndexResponseSchema = registry.register(
       version: z.string().openapi({ example: "v1" }),
       docsUrl: z.string().openapi({ example: "/docs" }),
       openApiUrl: z.string().openapi({ example: "/openapi.json" }),
+      authDocsUrl: z.string().openapi({ example: "/api/auth/reference" }),
     }),
   }),
 );
@@ -113,13 +115,46 @@ registry.registerPath({
   },
 });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeBetterAuthPathItem(
+  pathItem: unknown,
+): Record<string, unknown> | undefined {
+  if (!isRecord(pathItem)) {
+    return undefined;
+  }
+
+  const normalized: Record<string, unknown> = {};
+  for (const [method, operation] of Object.entries(pathItem)) {
+    if (!isRecord(operation)) {
+      normalized[method] = operation;
+      continue;
+    }
+
+    const rawTags = Array.isArray(operation.tags) ? operation.tags : [];
+    const mappedTags = rawTags.map((tag) =>
+      tag === "Default" ? "Auth" : String(tag),
+    );
+
+    normalized[method] = {
+      ...operation,
+      tags: mappedTags.length > 0 ? mappedTags : ["Auth"],
+    };
+  }
+
+  return normalized;
+}
+
 /**
- * Generates the OpenAPI 3.1.0 specification document for `ontime.et` API.
+ * Generates the unified OpenAPI 3.1.0 specification document for `ontime.et` API,
+ * merging `@asteasolutions/zod-to-openapi` routes with Better Auth's OpenAPI schema.
  */
-export function buildOpenApiDocument() {
+export async function buildOpenApiDocument() {
   const generator = new OpenApiGeneratorV31(registry.definitions);
 
-  return generator.generateDocument({
+  const baseDocument = generator.generateDocument({
     openapi: "3.1.0",
     info: {
       title: "ontime.et API",
@@ -135,6 +170,12 @@ export function buildOpenApiDocument() {
     ],
     tags: [
       { name: "System", description: "Healthcheck and service metadata" },
+      {
+        name: "Auth",
+        description:
+          "Better Auth authentication endpoints (Google OAuth, Email OTP, Email+Password, session, sign-out)",
+      },
+      { name: "Email-otp", description: "Better Auth Email OTP endpoints" },
       { name: "Public", description: "Unauthenticated catalog and cafe discovery" },
       { name: "Customers", description: "Customer onboarding and profile" },
       { name: "Orders", description: "Order checkout, payment proof, and reviews" },
@@ -144,4 +185,38 @@ export function buildOpenApiDocument() {
       { name: "Super Admin", description: "Platform provisioning and settlement verification" },
     ],
   });
+
+  const authSchema = await auth.api.generateOpenAPISchema();
+  const mergedPaths: Record<string, unknown> = {
+    ...(isRecord(baseDocument.paths) ? baseDocument.paths : {}),
+  };
+
+  for (const [authPath, pathItem] of Object.entries(authSchema.paths ?? {})) {
+    const normalizedItem = normalizeBetterAuthPathItem(pathItem);
+    if (normalizedItem) {
+      mergedPaths[`/api/auth${authPath}`] = normalizedItem;
+    }
+  }
+
+  const baseComponents = isRecord(baseDocument.components)
+    ? baseDocument.components
+    : {};
+  const baseSchemas = isRecord(baseComponents.schemas)
+    ? baseComponents.schemas
+    : {};
+  const authSchemas = isRecord(authSchema.components?.schemas)
+    ? authSchema.components.schemas
+    : {};
+
+  return {
+    ...baseDocument,
+    components: {
+      ...baseComponents,
+      schemas: {
+        ...authSchemas,
+        ...baseSchemas,
+      },
+    },
+    paths: mergedPaths,
+  };
 }

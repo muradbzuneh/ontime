@@ -10,7 +10,7 @@ dotenv.config({
 });
 
 const DEFAULT_DATABASE_URL =
-  "postgresql://ontime:ontime_dev_password@localhost:5432/ontime";
+  "postgresql://ontime:ontime_dev_password@localhost:5433/ontime";
 
 export default defineConfig({
   schema: "./src/schema/index.ts",
