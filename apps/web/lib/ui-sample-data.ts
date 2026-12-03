@@ -153,6 +153,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.9,
     ratingCount: 68,
     ordersToday: 42,
+    imageUrl: "/food-items/firfir-be-enkulal.jpg",
     isFeatured: true,
     tag: "Campus favorite",
   },
@@ -174,6 +175,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.7,
     ratingCount: 54,
     ordersToday: 31,
+    imageUrl: "/food-items/pasta-be-siga.jpg",
   },
   {
     id: "food-beyaynetu",
@@ -193,6 +195,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.8,
     ratingCount: 91,
     ordersToday: 57,
+    imageUrl: "/food-items/beyaynetu-mahberawi.jpg",
     tag: "Fast prep",
   },
   {
@@ -213,6 +216,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.9,
     ratingCount: 112,
     ordersToday: 84,
+    imageUrl: "/food-items/macchiato.jpg",
   },
   {
     id: "food-shiro",
@@ -232,6 +236,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.6,
     ratingCount: 39,
     ordersToday: 26,
+    imageUrl: "/food-items/shiro-wot.jpg",
   },
   {
     id: "food-club",
@@ -252,6 +257,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.8,
     ratingCount: 44,
     ordersToday: 29,
+    imageUrl: "/food-items/pasta-atikilt-noodles.jpg",
   },
   {
     id: "food-firfir",
@@ -271,6 +277,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.7,
     ratingCount: 48,
     ordersToday: 33,
+    imageUrl: "/food-items/quanta-firfir.jpg",
   },
   {
     id: "food-croissant",
@@ -290,6 +297,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.8,
     ratingCount: 37,
     ordersToday: 41,
+    imageUrl: "/food-items/shiro-ena-pasta.jpg",
   },
   {
     id: "food-ful",
@@ -310,6 +318,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.7,
     ratingCount: 52,
     ordersToday: 38,
+    imageUrl: "/food-items/shiro-be-sinig.jpg",
   },
   {
     id: "food-tibs",
@@ -329,6 +338,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.9,
     ratingCount: 63,
     ordersToday: 35,
+    imageUrl: "/food-items/tibs-firfir.jpg",
   },
   {
     id: "food-spiced-tea",
@@ -348,6 +358,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.6,
     ratingCount: 28,
     ordersToday: 62,
+    imageUrl: "/food-items/buna-coffee.jpg",
   },
   {
     id: "food-sambusa-box",
@@ -367,6 +378,7 @@ export const SAMPLE_FOODS: FoodCardItem[] = [
     rating: 4.5,
     ratingCount: 41,
     ordersToday: 49,
+    imageUrl: "/food-items/quanta-firfir.jpg",
   },
 ]
 
