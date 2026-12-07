@@ -120,8 +120,8 @@ export function FoodDetail({ food }: FoodDetailProps) {
   }, [food.categorySlug, food.cafeId, food.id])
 
   function handleAddToCart() {
-    addToCart(food, quantity)
-    if (!activeCafe || activeCafe.id === food.cafeId) {
+    const added = addToCart(food, quantity)
+    if (added && (!activeCafe || activeCafe.id === food.cafeId)) {
       setJustAdded(true)
       window.setTimeout(() => setJustAdded(false), 1800)
     }

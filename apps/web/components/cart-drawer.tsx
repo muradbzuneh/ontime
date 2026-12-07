@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
@@ -39,6 +40,8 @@ export interface CartDrawerProps {
   entries: CartEntry[]
   cafeName?: string
   commissionMode?: CommissionMode
+  pickupMode: "ASAP" | "SCHEDULED"
+  onPickupModeChange: (mode: "ASAP" | "SCHEDULED") => void
   onUpdateQty: (foodId: string, delta: number) => void
   onRemove: (foodId: string) => void
   onClear: () => void
@@ -50,11 +53,13 @@ export function CartDrawer({
   entries,
   cafeName,
   commissionMode = "CUSTOMER_PAYS",
+  pickupMode,
+  onPickupModeChange,
   onUpdateQty,
   onRemove,
   onClear,
 }: CartDrawerProps) {
-  const [pickupMode, setPickupMode] = React.useState<"ASAP" | "SCHEDULED">("ASAP")
+  const router = useRouter()
 
   const subtotalSantim = entries.reduce(
     (sum, entry) => sum + entry.item.priceSantim * entry.quantity,
@@ -131,7 +136,7 @@ export function CartDrawer({
                     <button
                       key={mode}
                       type="button"
-                      onClick={() => setPickupMode(mode)}
+                      onClick={() => onPickupModeChange(mode)}
                       className={
                         pickupMode === mode
                           ? "rounded-full bg-ink-surface px-3 py-1.5 text-xs font-semibold text-ink-foreground transition"
@@ -251,7 +256,10 @@ export function CartDrawer({
                   variant="brand"
                   size="lg"
                   className="mt-2 w-full"
-                  onClick={() => onOpenChange(false)}
+                  onClick={() => {
+                    onOpenChange(false)
+                    router.push("/checkout")
+                  }}
                 >
                   Continue to Checkout
                 </Button>
