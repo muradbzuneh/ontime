@@ -28,7 +28,7 @@ const DEFAULT_NAV: NavItem[] = [
   { id: "home", label: "Home", href: "/" },
   { id: "foods", label: "Foods", href: "/foods" },
   { id: "cafes", label: "Cafes", href: "/#cafes" },
-  { id: "compare", label: "Compare", href: "/#compare" },
+  { id: "orders", label: "Orders", href: "/orders" },
 ]
 
 export interface SiteHeaderProps {
@@ -46,7 +46,8 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const { cartCount, setCartOpen } = useStorefront()
+  const { cartCount, setCartOpen, activeOrderCount, latestActiveOrder } =
+    useStorefront()
   const { data: session, isPending: isSessionPending } = authClient.useSession()
 
   const [mobileOpen, setMobileOpen] = React.useState(false)
@@ -77,7 +78,12 @@ export function SiteHeader({
   }, [searchQuery])
 
   const resolvedActiveNav =
-    activeNav ?? (pathname.startsWith("/foods") ? "foods" : "home")
+    activeNav ??
+    (pathname.startsWith("/orders") || pathname.startsWith("/checkout")
+      ? "orders"
+      : pathname.startsWith("/foods")
+        ? "foods"
+        : "home")
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -133,16 +139,31 @@ export function SiteHeader({
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Link
-            href="/#cafes"
+            href={
+              latestActiveOrder
+                ? latestActiveOrder.status === "AWAITING_PAYMENT"
+                  ? `/orders/${latestActiveOrder.id}/pay`
+                  : `/orders/${latestActiveOrder.id}`
+                : "/orders"
+            }
             className="icon-btn hidden sm:grid"
-            aria-label="Notifications"
+            aria-label={
+              activeOrderCount > 0
+                ? `${activeOrderCount} active orders`
+                : "Orders & notifications"
+            }
+            title={
+              latestActiveOrder
+                ? `Track order ${latestActiveOrder.orderNumber}`
+                : "View orders"
+            }
           >
             <HugeiconsIcon
               icon={Notification01Icon}
               className="size-[18px]"
               strokeWidth={1.9}
             />
-            {unreadNotifications > 0 && (
+            {user && (activeOrderCount > 0 || unreadNotifications > 0) && (
               <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary ring-2 ring-card" />
             )}
           </Link>

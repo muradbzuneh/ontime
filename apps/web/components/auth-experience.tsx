@@ -225,7 +225,18 @@ export function AuthExperience({
     }
   }
 
-  const alternateHref = isSignUp ? "/login" : "/create-account"
+  const [callbackSearch, setCallbackSearch] = React.useState("")
+
+  React.useEffect(() => {
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl"
+    )
+    if (callbackUrl && callbackUrl.startsWith("/")) {
+      setCallbackSearch(`?callbackUrl=${encodeURIComponent(callbackUrl)}`)
+    }
+  }, [])
+
+  const alternateHref = `${isSignUp ? "/login" : "/create-account"}${callbackSearch}`
 
   return (
     <main className="min-h-svh bg-background px-5 py-6 sm:px-8 sm:py-8">
