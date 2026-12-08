@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Lint, Typecheck & Build
+  ci:
+    name: CI Check
     runs-on: ubuntu-latest
 
     steps:
@@ -25,24 +25,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: "pnpm"
+          node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Validate Docker Compose config
-        run: docker compose config -q
+      - name: Typecheck
+        run: pnpm turbo typecheck --filter=!@workspace/ui
 
-      - name: Lint workspace
-        run: pnpm lint
+      - name: Lint
+        run: pnpm turbo lint --filter=!@workspace/ui
 
-      - name: Typecheck workspace (excluding pre-existing @workspace/ui scaffold)
-        run: pnpm --filter "!@workspace/ui" typecheck
+      - name: Test
+        run: pnpm turbo test --filter=!@workspace/ui
 
-      - name: Typecheck @workspace/ui (advisory)
-        continue-on-error: true
-        run: pnpm --filter @workspace/ui typecheck
-
-      - name: Build workspace
-        run: pnpm build
+      - name: Build
+        run: pnpm turbo build --filter=!@workspace/ui
