@@ -15,6 +15,8 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { BrandLogo } from "@/components/brand-logo"
 import { useStorefront } from "@/components/storefront-provider"
+import { authClient } from "@/lib/auth-client"
+import { getPostLoginPath } from "@/lib/auth-routing"
 
 export interface NavItem {
   id: string
@@ -45,9 +47,28 @@ export function SiteHeader({
   const pathname = usePathname()
   const router = useRouter()
   const { cartCount, setCartOpen } = useStorefront()
+  const { data: session, isPending: isSessionPending } = authClient.useSession()
 
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [signingOut, setSigningOut] = React.useState(false)
   const [localQuery, setLocalQuery] = React.useState(searchQuery ?? "")
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    try {
+      await authClient.signOut()
+      setMobileOpen(false)
+      router.refresh()
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const user = session?.user
+  const userInitial =
+    user?.name?.trim().charAt(0).toUpperCase() ||
+    user?.email?.trim().charAt(0).toUpperCase() ||
+    "U"
 
   React.useEffect(() => {
     if (searchQuery !== undefined) {
@@ -138,15 +159,42 @@ export function SiteHeader({
               strokeWidth={1.9}
             />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground ring-2 ring-background tabular-nums">
+              <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground tabular-nums ring-2 ring-background">
                 {cartCount}
               </span>
             )}
           </button>
 
-          <Button variant="ink" className="hidden sm:inline-flex">
-            Sign in
-          </Button>
+          {user ? (
+            <div className="hidden items-center gap-2 sm:inline-flex">
+              <Link
+                href={getPostLoginPath(user)}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-card pr-3.5 pl-1.5 text-sm font-medium text-foreground shadow-[var(--shadow-pop)] ring-1 ring-foreground/[0.05] transition hover:bg-wash"
+              >
+                <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {userInitial}
+                </span>
+                <span className="max-w-[120px] truncate">{user.name}</span>
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={signingOut}
+                onClick={handleSignOut}
+              >
+                {signingOut ? "Signing out…" : "Sign out"}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="ink"
+              className="hidden sm:inline-flex"
+              disabled={isSessionPending}
+              onClick={() => router.push("/login")}
+            >
+              Sign in
+            </Button>
+          )}
 
           <button
             type="button"
@@ -201,10 +249,48 @@ export function SiteHeader({
                 )
               })}
             </nav>
-            <div className="flex justify-end border-t border-border pt-3">
-              <Button variant="ink" size="sm" className="w-full">
-                Sign in
-              </Button>
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              {user ? (
+                <>
+                  <Link
+                    href={getPostLoginPath(user)}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 rounded-2xl bg-wash px-3.5 py-2.5 text-sm font-medium text-foreground"
+                  >
+                    <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                      {userInitial}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{user.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                  >
+                    {signingOut ? "Signing out…" : "Sign out"}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="ink"
+                  size="sm"
+                  className="w-full"
+                  disabled={isSessionPending}
+                  onClick={() => {
+                    setMobileOpen(false)
+                    router.push("/login")
+                  }}
+                >
+                  Sign in
+                </Button>
+              )}
             </div>
           </div>
         </div>
