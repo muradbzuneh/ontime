@@ -25,6 +25,7 @@ export interface FoodCardProps {
   onAddToCart?: (item: FoodCardItem) => void
   onToggleCompare?: (item: FoodCardItem) => void
   highlightNote?: string
+  managementAction?: { label: string; onClick: () => void }
 }
 
 /**
@@ -40,6 +41,7 @@ export function FoodCard({
   onAddToCart,
   onToggleCompare,
   highlightNote,
+  managementAction,
 }: FoodCardProps) {
   const totalEta = item.prepMinutes + item.queueWaitMinutes
   const discountPercent =
@@ -76,33 +78,35 @@ export function FoodCard({
         </div>
 
         {/* Top-right floating Compare action */}
-        <div className="absolute top-3 right-3 z-10">
-          <button
-            type="button"
-            aria-pressed={isCompared}
-            aria-label={
-              isCompared
-                ? `Remove ${item.title} from comparison`
-                : `Compare ${item.title}`
-            }
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleCompare?.(item)
-            }}
-            className={cn(
-              "grid size-9 place-items-center rounded-full shadow-[var(--shadow-pop)] backdrop-blur-md transition hover:scale-105",
-              isCompared
-                ? "bg-primary text-primary-foreground"
-                : "bg-card/90 text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <HugeiconsIcon
-              icon={isCompared ? Tick02Icon : GitCompareIcon}
-              className="size-4"
-              strokeWidth={2}
-            />
-          </button>
-        </div>
+        {!managementAction && (
+          <div className="absolute top-3 right-3 z-10">
+            <button
+              type="button"
+              aria-pressed={isCompared}
+              aria-label={
+                isCompared
+                  ? `Remove ${item.title} from comparison`
+                  : `Compare ${item.title}`
+              }
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleCompare?.(item)
+              }}
+              className={cn(
+                "grid size-9 place-items-center rounded-full shadow-[var(--shadow-pop)] backdrop-blur-md transition hover:scale-105",
+                isCompared
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card/90 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <HugeiconsIcon
+                icon={isCompared ? Tick02Icon : GitCompareIcon}
+                className="size-4"
+                strokeWidth={2}
+              />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col px-2.5 pt-4 pb-2">
@@ -142,27 +146,37 @@ export function FoodCard({
 
           <div className="relative z-10 flex items-center gap-1.5">
             <RatingChip value={item.rating} />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onAddToCart?.(item)
-              }}
-              aria-label={`Add ${item.title} to cart`}
-              className={cn(
-                "inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition",
-                inCartQuantity > 0
-                  ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)] hover:brightness-110"
-                  : "bg-ink-surface text-ink-foreground hover:opacity-90"
-              )}
-            >
-              <HugeiconsIcon
-                icon={Add01Icon}
-                className="size-3.5"
-                strokeWidth={2.4}
-              />
-              <span>{inCartQuantity > 0 ? inCartQuantity : "Add"}</span>
-            </button>
+            {managementAction ? (
+              <button
+                type="button"
+                onClick={managementAction.onClick}
+                className="inline-flex h-8 items-center rounded-full bg-ink-surface px-3 text-xs font-semibold text-ink-foreground transition hover:opacity-90"
+              >
+                {managementAction.label}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onAddToCart?.(item)
+                }}
+                aria-label={`Add ${item.title} to cart`}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition",
+                  inCartQuantity > 0
+                    ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)] hover:brightness-110"
+                    : "bg-ink-surface text-ink-foreground hover:opacity-90"
+                )}
+              >
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  className="size-3.5"
+                  strokeWidth={2.4}
+                />
+                <span>{inCartQuantity > 0 ? inCartQuantity : "Add"}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
