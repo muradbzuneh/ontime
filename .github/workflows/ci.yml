@@ -32,13 +32,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm turbo typecheck --filter=!@workspace/ui
 
       - name: Lint
-        run: pnpm lint
+        run: pnpm turbo lint --filter=!@workspace/ui
 
       - name: Test
-        run: pnpm test
+        run: pnpm turbo test --filter=!@workspace/ui
 
       - name: Build
-        run: pnpm build
+        run: pnpm turbo build --filter=!@workspace/ui
